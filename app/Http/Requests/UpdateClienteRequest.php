@@ -2,28 +2,22 @@
 
 namespace App\Http\Requests;
 
-use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
-class UpdateClienteRequest extends FormRequest
+class UpdateClienteRequest extends StoreClienteRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
-    public function authorize(): bool
-    {
-        return false;
-    }
-
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, ValidationRule|array<mixed>|string>
-     */
     public function rules(): array
     {
         return [
-            //
+            'dni' => [
+                'required',
+                'digits:8',
+                Rule::unique('clientes', 'dni')->ignore($this->route('cliente')),
+            ],
+            'nombres' => ['required', 'string', 'max:80'],
+            'apellidos' => ['required', 'string', 'max:80'],
+            'telefono' => ['nullable', 'digits:9', 'starts_with:9'],
+            'direccion' => ['nullable', 'string', 'max:150'],
         ];
     }
 }

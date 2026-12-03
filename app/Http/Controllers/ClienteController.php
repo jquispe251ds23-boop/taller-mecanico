@@ -69,7 +69,8 @@ class ClienteController extends Controller
             return $cliente;
         });
 
-        return redirect()->route('clientes.index')
+        // Dentro de store(), reemplaza las últimas dos líneas por:
+        return redirect()->route('clientes.show', $cliente)
             ->with('ok', 'Cliente registrado correctamente.');
     }
 
@@ -78,23 +79,31 @@ class ClienteController extends Controller
      */
     public function show(Cliente $cliente)
     {
-        //
+        $vehiculos = $cliente->vehiculos()
+            ->withCount(['ordenesReparacion', 'citas'])
+            ->get();
+
+        $reparaciones = $cliente->ordenesReparacion()
+            ->with(['vehiculo', 'tecnico'])
+            ->withSum('pagos', 'monto')
+            ->latest()
+            ->take(5)
+            ->get();
+
+        return view('clientes.show', compact('cliente', 'vehiculos', 'reparaciones'));
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
     public function edit(Cliente $cliente)
     {
-        //
+        return view('clientes.edit', compact('cliente'));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
     public function update(UpdateClienteRequest $request, Cliente $cliente)
     {
-        //
+        $cliente->update($request->validated());
+
+        return redirect()->route('clientes.show', $cliente)
+            ->with('ok', 'Datos del cliente actualizados.');
     }
 
     /**
