@@ -9,7 +9,8 @@
     </hgroup>
 
     <form method="GET" action="{{ route('clientes.index') }}" role="search">
-        <input type="search" name="buscar" value="{{ $buscar }}" placeholder="Buscar por DNI o apellidos">
+        <input type="search" name="buscar" value="{{ $buscar }}"
+            placeholder="Buscar por DNI, apellidos o placa (ej. X1A-234)">
         <button type="submit">Buscar</button>
     </form>
 
@@ -23,7 +24,7 @@
                 <th>DNI</th>
                 <th>Apellidos y nombres</th>
                 <th>Teléfono</th>
-                <th>Vehículos</th>
+                <th>Vehículos (Placas)</th>
                 <th></th>
             </tr>
         </thead>
@@ -33,7 +34,13 @@
                     <td>{{ $cliente->dni }}</td>
                     <td>{{ $cliente->apellidos }}, {{ $cliente->nombres }}</td>
                     <td>{{ $cliente->telefono ?? '—' }}</td>
-                    <td>{{ $cliente->vehiculos_count }}</td>
+                    <td>
+                        @forelse ($cliente->vehiculos as $vehiculo)
+                            <small><strong>{{ $vehiculo->placa }}</strong> ({{ $vehiculo->marca }})</small>@if(!$loop->last), @endif
+                        @empty
+                            <span>Sin vehículos</span>
+                        @endforelse
+                    </td>
                     <td>
                         <a href="{{ route('clientes.show', $cliente) }}">Ver</a>
                     </td>

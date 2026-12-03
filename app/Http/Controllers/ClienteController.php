@@ -6,6 +6,8 @@ use App\Models\Cliente;
 use App\Http\Requests\StoreClienteRequest;
 use App\Http\Requests\UpdateClienteRequest;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Arr;
 
 class ClienteController extends Controller
 {
@@ -17,10 +19,13 @@ class ClienteController extends Controller
         $buscar = trim($request->input('buscar', ''));
 
         $clientes = Cliente::query()
-            ->withCount('vehiculos')
+            ->with('vehiculos')
             ->when($buscar, function ($consulta, $buscar) {
                 $consulta->where('dni', 'like', "$buscar%")
-                    ->orWhere('apellidos', 'ilike', "%$buscar%");
+                    ->orWhere('apellidos', 'ilike', "%$buscar%")
+                    ->orWhereHas('vehiculos', function ($q) use ($buscar) {
+                        $q->where('placa', 'ilike', "%$buscar%");
+                    });
             })
             ->orderBy('apellidos')
             ->orderBy('nombres')
@@ -40,7 +45,29 @@ class ClienteController extends Controller
 
     public function store(StoreClienteRequest $request)
     {
-        Cliente::create($request->validated());
+        $datos = $request->validated();
+
+        $cliente = DB::transaction(function () use ($datos) {
+            $cliente = Cliente::create(Arr::only($datos, [
+                'dni',
+                'nombres',
+                'apellidos',
+                'telefono',
+                'direccion',
+            ]));
+
+            if (!empty($datos['placa'])) {
+                $cliente->vehiculos()->create([
+                    'placa' => strtoupper(trim($datos['placa'])),
+                    'marca' => $datos['marca'],
+                    'modelo' => $datos['modelo'],
+                    'anio' => $datos['anio'] ?? null,
+                    'color' => $datos['color'] ?? null,
+                ]);
+            }
+
+            return $cliente;
+        });
 
         return redirect()->route('clientes.index')
             ->with('ok', 'Cliente registrado correctamente.');
