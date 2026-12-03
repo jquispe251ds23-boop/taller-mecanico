@@ -17,3 +17,13 @@ Proyecto integrador de DSI406 Tecnología Backend (Laravel + PostgreSQL).
 8. php artisan serve
 
 Autor: JUAN CARLOS QUISPE CUSIHUAMAN
+
+## Datos de prueba
+Comando: `php artisan migrate:fresh --seed`
+
+| Usuario | Rol | Contraseña |
+| :--- | :--- | :--- |
+| admin@taller.test | administrador | password |
+| mecanico@taller.test | tecnico_mecanico | password |
+| ventas@taller.test | encargado_ventas | password |
+| cliente@taller.test | cliente | password |
