@@ -5,15 +5,29 @@ namespace App\Http\Controllers;
 use App\Models\Cliente;
 use App\Http\Requests\StoreClienteRequest;
 use App\Http\Requests\UpdateClienteRequest;
+use Illuminate\Http\Request;
 
 class ClienteController extends Controller
 {
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        //
+        $buscar = trim($request->input('buscar', ''));
+
+        $clientes = Cliente::query()
+            ->withCount('vehiculos')
+            ->when($buscar, function ($consulta, $buscar) {
+                $consulta->where('dni', 'like', "$buscar%")
+                    ->orWhere('apellidos', 'ilike', "%$buscar%");
+            })
+            ->orderBy('apellidos')
+            ->orderBy('nombres')
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('clientes.index', compact('clientes', 'buscar'));
     }
 
     /**
