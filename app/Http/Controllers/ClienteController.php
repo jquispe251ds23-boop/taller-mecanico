@@ -35,15 +35,15 @@ class ClienteController extends Controller
      */
     public function create()
     {
-        //
+        return view('clientes.create', ['cliente' => new Cliente()]);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(StoreClienteRequest $request)
     {
-        //
+        Cliente::create($request->validated());
+
+        return redirect()->route('clientes.index')
+            ->with('ok', 'Cliente registrado correctamente.');
     }
 
     /**
