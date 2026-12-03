@@ -111,6 +111,23 @@ class ClienteController extends Controller
      */
     public function destroy(Cliente $cliente)
     {
-        //
+        if ($cliente->vehiculos()->exists()) {
+            return back()->with(
+                'error',
+                'No se puede eliminar: el cliente tiene vehículos registrados en el taller.'
+            );
+        }
+
+        if ($cliente->ventas()->exists()) {
+            return back()->with(
+                'error',
+                'No se puede eliminar: el cliente tiene ventas registradas en su historial.'
+            );
+        }
+
+        $cliente->delete();
+
+        return redirect()->route('clientes.index')
+            ->with('ok', 'Cliente eliminado correctamente.');
     }
 }
