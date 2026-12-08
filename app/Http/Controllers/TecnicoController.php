@@ -43,15 +43,21 @@ class TecnicoController extends Controller
      */
     public function create()
     {
-        //
+        return view('tecnicos.create', [
+            'tecnico' => new User(),
+        ]);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(StoreUserRequest $request)
     {
-        //
+        $datos = $request->validated();
+        $datos['rol'] = 'tecnico_mecanico';
+        $datos['activo'] = true;
+
+        User::create($datos);
+
+        return redirect()->route('tecnicos.index')
+            ->with('ok', 'Técnico mecánico registrado correctamente.');
     }
 
     /**
