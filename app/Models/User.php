@@ -12,7 +12,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-#[Fillable(['name', 'email', 'password', 'rol'])]
+#[Fillable(['name', 'email', 'password', 'rol', 'especialidad', 'telefono', 'activo'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -29,6 +29,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'activo' => 'boolean',
         ];
     }
     public function cliente(): HasOne
@@ -50,4 +51,12 @@ class User extends Authenticatable
     {
         return $this->hasMany(Venta::class);
     }
+
+    public const ESPECIALIDADES = [
+        'Mecánica General',
+        'Electricidad Automotriz',
+        'Frenos y Suspensión',
+        'Diagnóstico Electrónico',
+        'Motor y Transmisión',
+    ];
 }
