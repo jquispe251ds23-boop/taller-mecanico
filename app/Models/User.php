@@ -11,6 +11,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Builder;
 
 #[Fillable(['name', 'email', 'password', 'rol', 'especialidad', 'telefono', 'activo'])]
 #[Hidden(['password', 'remember_token'])]
@@ -59,4 +60,21 @@ class User extends Authenticatable
         'Diagnóstico Electrónico',
         'Motor y Transmisión',
     ];
+
+    public function scopeTecnicos(Builder $consulta): void
+    {
+        $consulta->where('rol', 'tecnico_mecanico');
+    }
+
+    public function scopeActivos(Builder $consulta): void
+    {
+        $consulta->where('activo', true);
+    }
+
+    public function scopeDeEspecialidad(Builder $consulta, ?string $especialidad): void
+    {
+        if ($especialidad) {
+            $consulta->where('especialidad', $especialidad);
+        }
+    }
 }

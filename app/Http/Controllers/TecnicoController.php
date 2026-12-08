@@ -5,15 +5,37 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdateUserRequest;
+use Illuminate\Http\Request;
 
 class TecnicoController extends Controller
 {
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        //
+        $buscar = trim($request->input('buscar', ''));
+        $especialidad = $request->input('especialidad');
+        $estado = $request->input('estado', 'activos');
+
+        $tecnicos = User::query()
+            ->tecnicos()
+            ->deEspecialidad($especialidad)
+            ->when($estado === 'activos', fn($q) => $q->activos())
+            ->when($estado === 'inactivos', fn($q) => $q->where('activo', false))
+            ->when($buscar, function ($q, $buscar) {
+                $q->where(function ($q) use ($buscar) {
+                    $q->where('name', 'ilike', "%$buscar%")
+                        ->orWhere('email', 'ilike', "%$buscar%")
+                        ->orWhere('telefono', 'like', "$buscar%");
+                });
+            })
+            ->withCount('ordenesAsignadas')
+            ->orderBy('name')
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('tecnicos.index', compact('tecnicos', 'buscar', 'especialidad', 'estado'));
     }
 
     /**
