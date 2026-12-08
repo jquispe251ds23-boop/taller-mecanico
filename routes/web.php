@@ -3,6 +3,7 @@
 use App\Http\Controllers\ClienteController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\TecnicoController;
+use App\Http\Controllers\VehiculoController;
 
 Route::get('/', function () {
     return view('inicio');
@@ -16,3 +17,5 @@ Route::resource('tecnicos', TecnicoController::class)
 
 Route::patch('tecnicos/{tecnico}/estado', [TecnicoController::class, 'cambiarEstado'])
     ->name('tecnicos.estado');
+
+Route::resource('vehiculos', VehiculoController::class);

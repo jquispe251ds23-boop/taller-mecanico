@@ -49,7 +49,7 @@
                 <li><a href="{{ route('inicio') }}">Inicio</a></li>
                 <li><a href="{{ route('clientes.index') }}">Clientes</a></li>
                 <li><a href="{{ route('tecnicos.index') }}">Técnicos</a></li>
-                <li><a href="#">Vehículos</a></li>
+                <li><a href="{{ route('vehiculos.index') }}">Vehículos</a></li>
                 <li><a href="#">Reparaciones</a></li>
                 <li><a href="#">Inventario</a></li>
             </ul>
