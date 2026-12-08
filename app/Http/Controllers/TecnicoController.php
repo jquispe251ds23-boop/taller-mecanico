@@ -65,23 +65,37 @@ class TecnicoController extends Controller
      */
     public function show(User $tecnico)
     {
-        //
+        $ordenes = $tecnico->ordenesAsignadas()
+            ->with(['vehiculo.cliente'])
+            ->latest()
+            ->take(10)
+            ->get();
+
+        return view('tecnicos.show', [
+            'tecnico' => $tecnico,
+            'ordenes' => $ordenes,
+        ]);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
     public function edit(User $tecnico)
     {
-        //
+        return view('tecnicos.edit', [
+            'tecnico' => $tecnico,
+        ]);
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
     public function update(UpdateUserRequest $request, User $tecnico)
     {
-        //
+        $datos = $request->validated();
+
+        if (empty($datos['password'])) {
+            unset($datos['password']);
+        }
+
+        $tecnico->update($datos);
+
+        return redirect()->route('tecnicos.show', $tecnico)
+            ->with('ok', 'Datos del técnico mecánico actualizados.');
     }
 
 }
