@@ -98,4 +98,18 @@ class TecnicoController extends Controller
             ->with('ok', 'Datos del técnico mecánico actualizados.');
     }
 
+    public function cambiarEstado(User $tecnico)
+    {
+        $tecnico->update([
+            'activo' => !$tecnico->activo,
+        ]);
+
+        $mensaje = $tecnico->activo
+            ? 'Técnico mecánico reactivado correctamente.'
+            : 'Técnico mecánico desactivado.';
+
+        return redirect()->route('tecnicos.show', $tecnico)
+            ->with('ok', $mensaje);
+    }
+
 }
