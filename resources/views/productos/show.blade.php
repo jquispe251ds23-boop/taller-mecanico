@@ -5,10 +5,23 @@
 @section('contenido')
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
         <h1>{{ $producto->codigo }} · {{ $producto->nombre }}</h1>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+        <h1>{{ $producto->codigo }} · {{ $producto->nombre }}</h1>
         <div class="acciones">
             <a href="{{ route('productos.edit', $producto) }}" role="button">Editar</a>
+
+            @if ($producto->movimientosInventario->isEmpty() && ! $producto->detallesReparacion()->exists() && ! $producto->detallesVenta()->exists())
+                <form method="POST" action="{{ route('productos.destroy', $producto) }}"
+                      onsubmit="return confirm('¿Seguro que deseas eliminar el producto {{ $producto->codigo }}?');">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="contrast">Eliminar</button>
+                </form>
+            @endif
+
             <a href="{{ route('productos.index') }}" role="button" class="secondary">Volver</a>
         </div>
+    </div>
     </div>
 
     <article>

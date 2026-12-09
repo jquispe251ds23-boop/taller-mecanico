@@ -129,4 +129,27 @@ class ProductoController extends Controller
         return redirect()->route('productos.show', $producto)
             ->with('ok', "Producto {$producto->codigo} actualizado correctamente.");
     }
+
+    public function destroy(Producto $producto)
+    {
+        if (
+            $producto->movimientosInventario()->exists() ||
+            $producto->detallesReparacion()->exists() ||
+            $producto->detallesVenta()->exists()
+        ) {
+            return redirect()->route('productos.show', $producto)
+                ->with('error', "No se puede eliminar el producto {$producto->codigo} porque tiene movimientos, reparaciones o ventas asociadas.");
+        }
+
+        try {
+            $codigo = $producto->codigo;
+            $producto->delete();
+
+            return redirect()->route('productos.index')
+                ->with('ok', "Producto {$codigo} eliminado correctamente.");
+        } catch (QueryException) {
+            return redirect()->route('productos.show', $producto)
+                ->with('error', "No se puede eliminar el producto {$producto->codigo} porque está vinculado a otros registros.");
+        }
+    }
 }
