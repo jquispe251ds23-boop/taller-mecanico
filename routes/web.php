@@ -25,37 +25,80 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [SesionController::class, 'destroy'])
         ->name('logout');
 
-    Route::resource('clientes', ClienteController::class);
+    // 1. Solo Administrador
+    Route::middleware('rol:administrador')->group(function () {
+        Route::resource('clientes', ClienteController::class)
+            ->only(['destroy']);
 
-    Route::resource('tecnicos', TecnicoController::class)
-        ->parameters(['tecnicos' => 'tecnico'])
-        ->except(['destroy']);
+        Route::resource('vehiculos', VehiculoController::class)
+            ->only(['destroy']);
 
-    Route::patch('tecnicos/{tecnico}/estado', [TecnicoController::class, 'cambiarEstado'])
-        ->name('tecnicos.estado');
+        Route::resource('productos', ProductoController::class)
+            ->only(['destroy']);
 
-    Route::resource('vehiculos', VehiculoController::class);
+        Route::resource('ordenes', OrdenReparacionController::class)
+            ->parameters(['ordenes' => 'orden'])
+            ->only(['destroy']);
 
-    Route::resource('productos', ProductoController::class);
-    Route::post('productos/{producto}/movimientos', [ProductoController::class, 'registrarMovimiento'])
-        ->name('productos.movimientos.store');
+        Route::resource('ventas', VentaController::class)
+            ->only(['destroy']);
 
+        Route::resource('tecnicos', TecnicoController::class)
+            ->parameters(['tecnicos' => 'tecnico'])
+            ->except(['destroy']);
+        Route::patch('tecnicos/{tecnico}/estado', [TecnicoController::class, 'cambiarEstado'])
+            ->name('tecnicos.estado');
+    });
+
+    // 2. Administrador y Encargado de Ventas
+    Route::middleware('rol:administrador,encargado_ventas')->group(function () {
+        Route::resource('clientes', ClienteController::class)
+            ->only(['create', 'store', 'edit', 'update']);
+
+        Route::resource('vehiculos', VehiculoController::class)
+            ->only(['create', 'store', 'edit', 'update']);
+
+        Route::resource('productos', ProductoController::class)
+            ->only(['create', 'store', 'edit', 'update']);
+
+        Route::resource('ordenes', OrdenReparacionController::class)
+            ->parameters(['ordenes' => 'orden'])
+            ->only(['create', 'store']);
+        Route::post('ordenes/{orden}/pagos', [OrdenReparacionController::class, 'registrarPago'])
+            ->name('ordenes.pagos.store');
+
+        Route::resource('ventas', VentaController::class)
+            ->only(['create', 'store']);
+        Route::post('ventas/{venta}/detalles', [VentaController::class, 'agregarDetalle'])
+            ->name('ventas.detalles.store');
+        Route::delete('ventas/{venta}/detalles/{detalle}', [VentaController::class, 'eliminarDetalle'])
+            ->name('ventas.detalles.destroy');
+    });
+
+    // 3. Personal del Taller (Administrador, Técnico Mecánico y Encargado de Ventas)
+    Route::middleware('rol:administrador,tecnico_mecanico,encargado_ventas')->group(function () {
+        Route::resource('ordenes', OrdenReparacionController::class)
+            ->parameters(['ordenes' => 'orden'])
+            ->only(['edit', 'update']);
+        Route::post('ordenes/{orden}/detalles', [OrdenReparacionController::class, 'agregarDetalle'])
+            ->name('ordenes.detalles.store');
+        Route::delete('ordenes/{orden}/detalles/{detalle}', [OrdenReparacionController::class, 'eliminarDetalle'])
+            ->name('ordenes.detalles.destroy');
+
+        Route::post('productos/{producto}/movimientos', [ProductoController::class, 'registrarMovimiento'])
+            ->name('productos.movimientos.store');
+    });
+
+    // 4. Lectura general (index y show al final para evitar colisiones con /create)
+    Route::resource('clientes', ClienteController::class)
+        ->only(['index', 'show']);
+    Route::resource('vehiculos', VehiculoController::class)
+        ->only(['index', 'show']);
+    Route::resource('productos', ProductoController::class)
+        ->only(['index', 'show']);
     Route::resource('ordenes', OrdenReparacionController::class)
-        ->parameters(['ordenes' => 'orden']);
-
-    Route::post('ordenes/{orden}/detalles', [OrdenReparacionController::class, 'agregarDetalle'])
-        ->name('ordenes.detalles.store');
-    Route::delete('ordenes/{orden}/detalles/{detalle}', [OrdenReparacionController::class, 'eliminarDetalle'])
-        ->name('ordenes.detalles.destroy');
-
-    Route::post('ordenes/{orden}/pagos', [OrdenReparacionController::class, 'registrarPago'])
-        ->name('ordenes.pagos.store');
-
+        ->parameters(['ordenes' => 'orden'])
+        ->only(['index', 'show']);
     Route::resource('ventas', VentaController::class)
-        ->only(['index', 'create', 'store', 'show', 'destroy']);
-
-    Route::post('ventas/{venta}/detalles', [VentaController::class, 'agregarDetalle'])
-        ->name('ventas.detalles.store');
-    Route::delete('ventas/{venta}/detalles/{detalle}', [VentaController::class, 'eliminarDetalle'])
-        ->name('ventas.detalles.destroy');
+        ->only(['index', 'show']);
 });
