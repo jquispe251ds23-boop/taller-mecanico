@@ -27,3 +27,32 @@ Comando: `php artisan migrate:fresh --seed`
 | mecanico@taller.test | tecnico_mecanico | password |
 | ventas@taller.test | encargado_ventas | password |
 | cliente@taller.test | cliente | password |
+
+## Seguridad y Control de Acceso (Guía 05)
+
+### Cuentas de prueba (`php artisan migrate:fresh --seed`)
+Contraseña para todas las cuentas: `password`
+
+| Usuario | Correo | Rol (`rol`) |
+|---------|--------|-------------|
+| Dueño Administrador | `admin@taller.test` | `administrador` |
+| Maestro Mecánico | `mecanico@taller.test` | `tecnico_mecanico` |
+| Encargado Ventas | `ventas@taller.test` | `encargado_ventas` |
+| Cliente Prueba | `cliente@taller.test` | `cliente` |
+
+### Matriz de permisos por rol
+
+| Acción / Módulo | Administrador | Técnico mecánico | Encargado de ventas |
+|-----------------|:-------------:|:----------------:|:-------------------:|
+| Iniciar y cerrar sesión (`/login`, `/logout`) | ✔ | ✔ | ✔ |
+| Panel de Inicio (`/`) | ✔ | ✔ | ✔ |
+| Clientes y Vehículos (ver listado y ficha) | ✔ | ✔ | ✔ |
+| Clientes y Vehículos (crear, editar) | ✔ | ✖ | ✔ |
+| Clientes y Vehículos (eliminar) | ✔ | ✖ | ✖ |
+| Órdenes de Reparación (ver, editar diagnóstico y repuestos) | ✔ | ✔ | ✔ |
+| Órdenes de Reparación (crear, registrar pagos, eliminar) | ✔ | ✖ | ✔ |
+| Ventas de Mostrador (ver, crear, gestionar ítems) | ✔ | ✖ | ✔ |
+| Ventas de Mostrador (anular venta) | ✔ | ✖ | ✖ |
+| Inventario / Kardex (ver catálogo y registrar movimientos) | ✔ | ✔ | ✔ |
+| Inventario / Kardex (crear, editar, eliminar productos) | ✔ | ✖ | ✔ |
+| Técnicos Mecánicos y Usuarios del Sistema | ✔ | ✖ | ✖ |
