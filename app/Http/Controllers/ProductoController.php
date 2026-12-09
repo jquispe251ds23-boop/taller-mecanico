@@ -35,4 +35,24 @@ class ProductoController extends Controller
             'totalStockBajo' => $totalStockBajo,
         ]);
     }
+
+    public function create()
+    {
+        $producto = new Producto([
+            'stock' => 0,
+            'stock_minimo' => 5,
+        ]);
+
+        return view('productos.create', [
+            'producto' => $producto,
+        ]);
+    }
+
+    public function store(StoreProductoRequest $request)
+    {
+        $producto = Producto::create($request->validated());
+
+        return redirect()->route('productos.index')
+            ->with('ok', "Producto {$producto->codigo} ({$producto->nombre}) registrado correctamente.");
+    }
 }
