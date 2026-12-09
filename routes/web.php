@@ -9,6 +9,7 @@ use App\Http\Controllers\TecnicoController;
 use App\Http\Controllers\VehiculoController;
 use App\Http\Controllers\VentaController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\UsuarioController;
 
 // Solo para quien NO ha iniciado sesión
 Route::middleware('guest')->group(function () {
@@ -48,6 +49,10 @@ Route::middleware('auth')->group(function () {
             ->except(['destroy']);
         Route::patch('tecnicos/{tecnico}/estado', [TecnicoController::class, 'cambiarEstado'])
             ->name('tecnicos.estado');
+
+        Route::resource('usuarios', UsuarioController::class)
+            ->parameters(['usuarios' => 'usuario'])
+            ->except(['show']);
     });
 
     // 2. Administrador y Encargado de Ventas
