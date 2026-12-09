@@ -29,4 +29,16 @@ class Pago extends Model
     {
         return $this->belongsTo(OrdenReparacion::class, 'orden_reparacion_id');
     }
+
+    public const METODOS = [
+        'efectivo' => 'Efectivo',
+        'tarjeta' => 'Tarjeta',
+        'transferencia' => 'Transferencia',
+        'yape_plin' => 'Yape / Plin',
+    ];
+
+    public function etiquetaMetodo(): string
+    {
+        return self::METODOS[$this->metodo_pago] ?? ucfirst($this->metodo_pago);
+    }
 }

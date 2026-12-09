@@ -50,7 +50,7 @@
                 <li><a href="{{ route('clientes.index') }}">Clientes</a></li>
                 <li><a href="{{ route('tecnicos.index') }}">Técnicos</a></li>
                 <li><a href="{{ route('vehiculos.index') }}">Vehículos</a></li>
-                <li><a href="#">Reparaciones</a></li>
+                <li><a href="{{ route('ordenes.index') }}">Reparaciones</a></li>
                 <li><a href="{{ route('productos.index') }}">Inventario</a></li>
             </ul>
         </nav>

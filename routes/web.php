@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\TecnicoController;
 use App\Http\Controllers\VehiculoController;
 use App\Http\Controllers\ProductoController;
+use App\Http\Controllers\OrdenReparacionController;
 
 Route::get('/', function () {
     return view('inicio');
@@ -24,3 +25,14 @@ Route::resource('vehiculos', VehiculoController::class);
 Route::resource('productos', ProductoController::class);
 Route::post('productos/{producto}/movimientos', [ProductoController::class, 'registrarMovimiento'])
     ->name('productos.movimientos.store');
+
+Route::resource('ordenes', OrdenReparacionController::class)
+    ->parameters(['ordenes' => 'orden']);
+
+Route::post('ordenes/{orden}/detalles', [OrdenReparacionController::class, 'agregarDetalle'])
+    ->name('ordenes.detalles.store');
+Route::delete('ordenes/{orden}/detalles/{detalle}', [OrdenReparacionController::class, 'eliminarDetalle'])
+    ->name('ordenes.detalles.destroy');
+
+Route::post('ordenes/{orden}/pagos', [OrdenReparacionController::class, 'registrarPago'])
+    ->name('ordenes.pagos.store');
