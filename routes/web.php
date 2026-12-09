@@ -7,10 +7,9 @@ use App\Http\Controllers\VehiculoController;
 use App\Http\Controllers\ProductoController;
 use App\Http\Controllers\OrdenReparacionController;
 use App\Http\Controllers\VentaController;
+use App\Http\Controllers\InicioController;
 
-Route::get('/', function () {
-    return view('inicio');
-})->name('inicio');
+Route::get('/', InicioController::class)->name('inicio');
 
 Route::resource('clientes', ClienteController::class);
 
