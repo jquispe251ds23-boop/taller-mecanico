@@ -27,6 +27,11 @@ class DetalleReparacion extends Model
         ];
     }
 
+    public function subtotal(): float
+    {
+        return round($this->cantidad * (float) $this->precio_unitario, 2);
+    }
+
     public function ordenReparacion(): BelongsTo
     {
         return $this->belongsTo(OrdenReparacion::class, 'orden_reparacion_id');
