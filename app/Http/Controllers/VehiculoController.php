@@ -25,4 +25,25 @@ class VehiculoController extends Controller
             'q' => (string) $request->query('q', ''),
         ]);
     }
+
+    public function create(Request $request)
+    {
+        $clientes = Cliente::orderBy('apellidos')
+            ->orderBy('nombres')
+            ->get(['id', 'dni', 'nombres', 'apellidos']);
+
+        return view('vehiculos.create', [
+            'vehiculo' => new Vehiculo(),
+            'clientes' => $clientes,
+            'clienteSeleccionado' => $request->query('cliente_id'),
+        ]);
+    }
+
+    public function store(StoreVehiculoRequest $request)
+    {
+        $vehiculo = Vehiculo::create($request->validated());
+
+        return redirect()->route('vehiculos.index')
+            ->with('ok', "Vehículo {$vehiculo->placa} registrado correctamente.");
+    }
 }
