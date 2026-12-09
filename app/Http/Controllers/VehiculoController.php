@@ -46,4 +46,36 @@ class VehiculoController extends Controller
         return redirect()->route('vehiculos.index')
             ->with('ok', "Vehículo {$vehiculo->placa} registrado correctamente.");
     }
+
+    public function show(Vehiculo $vehiculo)
+    {
+        $vehiculo->load([
+            'cliente',
+            'ordenesReparacion' => fn($query) => $query->with('tecnico')->latest(),
+        ]);
+
+        return view('vehiculos.show', [
+            'vehiculo' => $vehiculo,
+        ]);
+    }
+
+    public function edit(Vehiculo $vehiculo)
+    {
+        $clientes = Cliente::orderBy('apellidos')
+            ->orderBy('nombres')
+            ->get(['id', 'dni', 'nombres', 'apellidos']);
+
+        return view('vehiculos.edit', [
+            'vehiculo' => $vehiculo,
+            'clientes' => $clientes,
+        ]);
+    }
+
+    public function update(UpdateVehiculoRequest $request, Vehiculo $vehiculo)
+    {
+        $vehiculo->update($request->validated());
+
+        return redirect()->route('vehiculos.show', $vehiculo)
+            ->with('ok', "Vehículo {$vehiculo->placa} actualizado correctamente.");
+    }
 }
