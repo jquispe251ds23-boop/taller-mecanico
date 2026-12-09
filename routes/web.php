@@ -4,6 +4,7 @@ use App\Http\Controllers\ClienteController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\TecnicoController;
 use App\Http\Controllers\VehiculoController;
+use App\Http\Controllers\ProductoController;
 
 Route::get('/', function () {
     return view('inicio');
@@ -19,3 +20,7 @@ Route::patch('tecnicos/{tecnico}/estado', [TecnicoController::class, 'cambiarEst
     ->name('tecnicos.estado');
 
 Route::resource('vehiculos', VehiculoController::class);
+
+Route::resource('productos', ProductoController::class);
+Route::post('productos/{producto}/movimientos', [ProductoController::class, 'registrarMovimiento'])
+    ->name('productos.movimientos.store');

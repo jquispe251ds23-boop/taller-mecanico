@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -28,6 +29,31 @@ class Producto extends Model
             'stock' => 'integer',
             'stock_minimo' => 'integer',
         ];
+    }
+
+    public function scopeBuscar(Builder $query, ?string $termino): Builder
+    {
+        $termino = trim((string) $termino);
+
+        if ($termino === '') {
+            return $query;
+        }
+
+        return $query->where(function (Builder $q) use ($termino) {
+            $q->where('codigo', 'ilike', "%{$termino}%")
+                ->orWhere('nombre', 'ilike', "%{$termino}%")
+                ->orWhere('descripcion', 'ilike', "%{$termino}%");
+        });
+    }
+
+    public function scopeConStockBajo(Builder $query): Builder
+    {
+        return $query->whereColumn('stock', '<=', 'stock_minimo');
+    }
+
+    public function tieneStockBajo(): bool
+    {
+        return $this->stock <= $this->stock_minimo;
     }
 
     public function movimientosInventario(): HasMany
