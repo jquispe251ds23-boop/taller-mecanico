@@ -2,20 +2,72 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 class Venta extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['cliente_id', 'user_id', 'total'];
+    protected $fillable = [
+        'cliente_id',
+        'user_id',
+        'total',
+    ];
 
     protected function casts(): array
     {
-        return ['total' => 'decimal:2'];
+        return [
+            'total' => 'decimal:2',
+        ];
+    }
+
+    public function scopeBuscar(Builder $query, ?string $termino): Builder
+    {
+        $termino = trim((string) $termino);
+
+        if ($termino === '') {
+            return $query;
+        }
+
+        // Si empieza con # (ej. #8), buscar únicamente por número de venta
+        if (str_starts_with($termino, '#')) {
+            $numeroVenta = substr($termino, 1);
+            if ($numeroVenta !== '' && ctype_digit($numeroVenta)) {
+                return $query->where('id', (int) $numeroVenta);
+            }
+        }
+
+        // Si son solo dígitos:
+        // - 7 u 8 dígitos -> DNI del cliente
+        // - 1 a 6 dígitos -> número de venta (#id)
+        if (ctype_digit($termino)) {
+            if (strlen($termino) >= 7) {
+                return $query->whereHas('cliente', function (Builder $qc) use ($termino) {
+                    $qc->where('dni', 'like', "{$termino}%");
+                });
+            }
+
+            return $query->where('id', (int) $termino);
+        }
+
+        return $query->whereHas('cliente', function (Builder $qc) use ($termino) {
+            $qc->where('nombres', 'ilike', "%{$termino}%")
+                ->orWhere('apellidos', 'ilike', "%{$termino}%");
+        });
+    }
+
+    public function recalcularTotal(): void
+    {
+        $total = (float) $this->detalles()
+            ->sum(DB::raw('cantidad * precio_unitario'));
+
+        $this->total = round($total, 2);
+        $this->save();
     }
 
     public function cliente(): BelongsTo

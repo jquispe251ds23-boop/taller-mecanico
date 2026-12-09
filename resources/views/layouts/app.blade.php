@@ -51,6 +51,7 @@
                 <li><a href="{{ route('tecnicos.index') }}">Técnicos</a></li>
                 <li><a href="{{ route('vehiculos.index') }}">Vehículos</a></li>
                 <li><a href="{{ route('ordenes.index') }}">Reparaciones</a></li>
+                <li><a href="{{ route('ventas.index') }}">Ventas</a></li>
                 <li><a href="{{ route('productos.index') }}">Inventario</a></li>
             </ul>
         </nav>

@@ -6,6 +6,7 @@ use App\Http\Controllers\TecnicoController;
 use App\Http\Controllers\VehiculoController;
 use App\Http\Controllers\ProductoController;
 use App\Http\Controllers\OrdenReparacionController;
+use App\Http\Controllers\VentaController;
 
 Route::get('/', function () {
     return view('inicio');
@@ -36,3 +37,11 @@ Route::delete('ordenes/{orden}/detalles/{detalle}', [OrdenReparacionController::
 
 Route::post('ordenes/{orden}/pagos', [OrdenReparacionController::class, 'registrarPago'])
     ->name('ordenes.pagos.store');
+
+Route::resource('ventas', VentaController::class)
+    ->only(['index', 'create', 'store', 'show', 'destroy']);
+
+Route::post('ventas/{venta}/detalles', [VentaController::class, 'agregarDetalle'])
+    ->name('ventas.detalles.store');
+Route::delete('ventas/{venta}/detalles/{detalle}', [VentaController::class, 'eliminarDetalle'])
+    ->name('ventas.detalles.destroy');

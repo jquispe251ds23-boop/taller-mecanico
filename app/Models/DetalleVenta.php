@@ -27,6 +27,11 @@ class DetalleVenta extends Model
         ];
     }
 
+    public function subtotal(): float
+    {
+        return round($this->cantidad * (float) $this->precio_unitario, 2);
+    }
+
     public function venta(): BelongsTo
     {
         return $this->belongsTo(Venta::class);
