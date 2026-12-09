@@ -5,9 +5,21 @@
 @section('contenido')
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
         <h1>Orden #{{ $orden->id }} · {{ $orden->vehiculo->placa }}</h1>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+        <h1>Orden #{{ $orden->id }} · {{ $orden->vehiculo->placa }}</h1>
         <div class="acciones">
+            @if ($orden->estado === 'pendiente' && $orden->detalles->isEmpty() && $orden->pagos->isEmpty())
+                <form method="POST" action="{{ route('ordenes.destroy', $orden) }}"
+                      onsubmit="return confirm('¿Seguro que deseas eliminar la orden #{{ $orden->id }}?');">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="contrast">Eliminar orden</button>
+                </form>
+            @endif
+
             <a href="{{ route('ordenes.index') }}" role="button" class="secondary">Volver al listado</a>
         </div>
+    </div>
     </div>
 
     <article>

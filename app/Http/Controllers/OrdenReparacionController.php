@@ -274,4 +274,27 @@ class OrdenReparacionController extends Controller
         return redirect()->route('ordenes.show', $orden)
             ->with('ok', 'Pago de S/ ' . number_format($monto, 2) . ' registrado correctamente.');
     }
+
+    public function destroy(OrdenReparacion $orden)
+    {
+        if (
+            $orden->estado !== 'pendiente' ||
+            $orden->detalles()->exists() ||
+            $orden->pagos()->exists()
+        ) {
+            return redirect()->route('ordenes.show', $orden)
+                ->with('error', "No se puede eliminar la orden #{$orden->id} porque ya está en proceso, entregada o tiene repuestos/pagos registrados.");
+        }
+
+        try {
+            $numero = $orden->id;
+            $orden->delete();
+
+            return redirect()->route('ordenes.index')
+                ->with('ok', "Orden #{$numero} eliminada correctamente.");
+        } catch (QueryException) {
+            return redirect()->route('ordenes.show', $orden)
+                ->with('error', "No se puede eliminar la orden #{$orden->id} porque está vinculada a otros registros.");
+        }
+    }
 }
