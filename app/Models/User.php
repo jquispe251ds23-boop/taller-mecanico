@@ -33,6 +33,23 @@ class User extends Authenticatable
             'activo' => 'boolean',
         ];
     }
+
+    public const ROLES = [
+        'administrador' => 'Administrador',
+        'tecnico_mecanico' => 'Técnico mecánico',
+        'encargado_ventas' => 'Encargado de ventas',
+        'cliente' => 'Cliente',
+    ];
+
+    public function tieneRol(string ...$roles): bool
+    {
+        return in_array($this->rol, $roles, true);
+    }
+
+    public function nombreRol(): string
+    {
+        return self::ROLES[$this->rol] ?? 'Sin rol';
+    }
     public function cliente(): HasOne
     {
         return $this->hasOne(Cliente::class);
