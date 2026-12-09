@@ -55,4 +55,78 @@ class ProductoController extends Controller
         return redirect()->route('productos.index')
             ->with('ok', "Producto {$producto->codigo} ({$producto->nombre}) registrado correctamente.");
     }
+
+    public function show(Producto $producto)
+    {
+        $producto->load([
+            'movimientosInventario' => fn($query) => $query->with('user')->latest(),
+        ]);
+
+        return view('productos.show', [
+            'producto' => $producto,
+        ]);
+    }
+
+    public function registrarMovimiento(StoreMovimientoInventarioRequest $request, Producto $producto)
+    {
+        $datos = $request->validated();
+        $usuarioId = Auth::id() ?? User::query()->value('id');
+
+        if (!$usuarioId) {
+            return redirect()->route('productos.show', $producto)
+                ->with('error', 'No existe un usuario registrado en el sistema para auditar el movimiento.');
+        }
+
+        try {
+            DB::transaction(function () use ($producto, $datos, $usuarioId) {
+                $productoBloqueado = Producto::whereKey($producto->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                if ($datos['tipo'] === 'salida' && $productoBloqueado->stock < $datos['cantidad']) {
+                    throw new \DomainException(
+                        "Stock insuficiente: solo hay {$productoBloqueado->stock} unidad(es) disponibles."
+                    );
+                }
+
+                MovimientoInventario::create([
+                    'producto_id' => $productoBloqueado->id,
+                    'user_id' => $usuarioId,
+                    'tipo' => $datos['tipo'],
+                    'cantidad' => $datos['cantidad'],
+                    'motivo' => trim($datos['motivo']),
+                ]);
+
+                if ($datos['tipo'] === 'entrada') {
+                    $productoBloqueado->increment('stock', $datos['cantidad']);
+                } else {
+                    $productoBloqueado->decrement('stock', $datos['cantidad']);
+                }
+            });
+        } catch (\DomainException $e) {
+            return redirect()->route('productos.show', $producto)
+                ->withInput()
+                ->with('error', $e->getMessage());
+        }
+
+        $accion = $datos['tipo'] === 'entrada' ? 'Entrada' : 'Salida';
+
+        return redirect()->route('productos.show', $producto)
+            ->with('ok', "{$accion} de {$datos['cantidad']} unidad(es) registrada correctamente.");
+    }
+
+    public function edit(Producto $producto)
+    {
+        return view('productos.edit', [
+            'producto' => $producto,
+        ]);
+    }
+
+    public function update(UpdateProductoRequest $request, Producto $producto)
+    {
+        $producto->update($request->validated());
+
+        return redirect()->route('productos.show', $producto)
+            ->with('ok', "Producto {$producto->codigo} actualizado correctamente.");
+    }
 }
