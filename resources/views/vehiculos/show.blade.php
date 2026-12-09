@@ -5,9 +5,22 @@
 @section('contenido')
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
         <h1>{{ $vehiculo->placa }} · {{ $vehiculo->marca }} {{ $vehiculo->modelo }}</h1>
-        <div class="acciones">
-            <a href="{{ route('vehiculos.edit', $vehiculo) }}" role="button">Editar</a>
-            <a href="{{ route('vehiculos.index') }}" role="button" class="secondary">Volver</a>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+            <h1>{{ $vehiculo->placa }} · {{ $vehiculo->marca }} {{ $vehiculo->modelo }}</h1>
+            <div class="acciones">
+                <a href="{{ route('vehiculos.edit', $vehiculo) }}" role="button">Editar</a>
+
+                @if ($vehiculo->ordenesReparacion->isEmpty() && !$vehiculo->citas()->exists() && !$vehiculo->consultas()->exists())
+                    <form method="POST" action="{{ route('vehiculos.destroy', $vehiculo) }}"
+                        onsubmit="return confirm('¿Seguro que deseas eliminar el vehículo {{ $vehiculo->placa }}?');">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="contrast">Eliminar</button>
+                    </form>
+                @endif
+
+                <a href="{{ route('vehiculos.index') }}" role="button" class="secondary">Volver</a>
+            </div>
         </div>
     </div>
 

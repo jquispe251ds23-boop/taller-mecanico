@@ -78,4 +78,27 @@ class VehiculoController extends Controller
         return redirect()->route('vehiculos.show', $vehiculo)
             ->with('ok', "Vehículo {$vehiculo->placa} actualizado correctamente.");
     }
+
+    public function destroy(Vehiculo $vehiculo)
+    {
+        if (
+            $vehiculo->ordenesReparacion()->exists() ||
+            $vehiculo->citas()->exists() ||
+            $vehiculo->consultas()->exists()
+        ) {
+            return redirect()->route('vehiculos.show', $vehiculo)
+                ->with('error', "No se puede eliminar el vehículo {$vehiculo->placa} porque tiene historial asociado en el taller.");
+        }
+
+        try {
+            $placa = $vehiculo->placa;
+            $vehiculo->delete();
+
+            return redirect()->route('vehiculos.index')
+                ->with('ok', "Vehículo {$placa} eliminado correctamente.");
+        } catch (QueryException) {
+            return redirect()->route('vehiculos.show', $vehiculo)
+                ->with('error', "No se puede eliminar el vehículo {$vehiculo->placa} porque está vinculado a otros registros.");
+        }
+    }
 }
