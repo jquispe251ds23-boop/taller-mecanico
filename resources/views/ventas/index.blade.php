@@ -33,6 +33,7 @@
                         <th>Cliente</th>
                         <th>Atendido por</th>
                         <th>Ítems</th>
+                        <th>Pago</th>
                         <th>Total</th>
                         <th></th>
                     </tr>
@@ -54,6 +55,7 @@
                             </td>
                             <td>{{ $venta->user?->name ?? 'Sistema' }}</td>
                             <td>{{ $venta->detalles_count }}</td>
+                            <td>{{ $venta->etiquetaMetodo() }}</td>
                             <td><strong>S/ {{ number_format((float) $venta->total, 2) }}</strong></td>
                             <td class="acciones">
                                 <a href="{{ route('ventas.show', $venta) }}">Ver detalle</a>

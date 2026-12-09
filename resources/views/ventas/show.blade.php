@@ -35,6 +35,7 @@
             </div>
             <div>
                 <p><strong>Cantidad de líneas:</strong> {{ $venta->detalles->count() }}</p>
+                <p><strong>Método de pago:</strong> {{ $venta->etiquetaMetodo() }}</p>
                 <p><strong>Total a pagar:</strong> <strong>S/ {{ number_format((float) $venta->total, 2) }}</strong></p>
             </div>
         </div>

@@ -8,16 +8,32 @@
     <form method="POST" novalidate action="{{ route('ventas.store') }}">
         @csrf
 
-        <label for="cliente_id">Cliente (opcional)</label>
-        <select id="cliente_id" name="cliente_id" @error('cliente_id') aria-invalid="true" @enderror>
-            <option value="">— Cliente general (Venta directa sin registro) —</option>
-            @foreach ($clientes as $cliente)
-                <option value="{{ $cliente->id }}" @selected((string) old('cliente_id', $clienteSeleccionado) === (string) $cliente->id)>
-                    {{ $cliente->apellidos }}, {{ $cliente->nombres }} (DNI: {{ $cliente->dni }})
-                </option>
-            @endforeach
-        </select>
-        @error('cliente_id')<small>{{ $message }}</small>@enderror
+        <div class="grid">
+            <div>
+                <label for="cliente_id">Cliente (opcional)</label>
+                <select id="cliente_id" name="cliente_id" @error('cliente_id') aria-invalid="true" @enderror>
+                    <option value="">— Cliente general (Venta directa sin registro) —</option>
+                    @foreach ($clientes as $cliente)
+                        <option value="{{ $cliente->id }}" @selected((string) old('cliente_id', $clienteSeleccionado) === (string) $cliente->id)>
+                            {{ $cliente->apellidos }}, {{ $cliente->nombres }} (DNI: {{ $cliente->dni }})
+                        </option>
+                    @endforeach
+                </select>
+                @error('cliente_id')<small>{{ $message }}</small>@enderror
+            </div>
+
+            <div>
+                <label for="metodo_pago">Método de pago *</label>
+                <select id="metodo_pago" name="metodo_pago" required @error('metodo_pago') aria-invalid="true" @enderror>
+                    @foreach ($metodosPago as $clave => $etiqueta)
+                        <option value="{{ $clave }}" @selected(old('metodo_pago', 'efectivo') === $clave)>
+                            {{ $etiqueta }}
+                        </option>
+                    @endforeach
+                </select>
+                @error('metodo_pago')<small>{{ $message }}</small>@enderror
+            </div>
+        </div>
 
         <div class="grid">
             <div>

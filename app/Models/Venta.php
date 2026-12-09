@@ -13,10 +13,18 @@ class Venta extends Model
 {
     use HasFactory;
 
+    public const METODOS = [
+        'efectivo' => 'Efectivo',
+        'tarjeta' => 'Tarjeta',
+        'transferencia' => 'Transferencia',
+        'yape_plin' => 'Yape / Plin',
+    ];
+
     protected $fillable = [
         'cliente_id',
         'user_id',
         'total',
+        'metodo_pago',
     ];
 
     protected function casts(): array
@@ -24,6 +32,11 @@ class Venta extends Model
         return [
             'total' => 'decimal:2',
         ];
+    }
+
+    public function etiquetaMetodo(): string
+    {
+        return self::METODOS[$this->metodo_pago] ?? ucfirst((string) $this->metodo_pago);
     }
 
     public function scopeBuscar(Builder $query, ?string $termino): Builder
@@ -34,7 +47,6 @@ class Venta extends Model
             return $query;
         }
 
-        // Si empieza con # (ej. #8), buscar únicamente por número de venta
         if (str_starts_with($termino, '#')) {
             $numeroVenta = substr($termino, 1);
             if ($numeroVenta !== '' && ctype_digit($numeroVenta)) {
@@ -42,9 +54,6 @@ class Venta extends Model
             }
         }
 
-        // Si son solo dígitos:
-        // - 7 u 8 dígitos -> DNI del cliente
-        // - 1 a 6 dígitos -> número de venta (#id)
         if (ctype_digit($termino)) {
             if (strlen($termino) >= 7) {
                 return $query->whereHas('cliente', function (Builder $qc) use ($termino) {

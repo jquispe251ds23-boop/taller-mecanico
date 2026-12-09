@@ -48,6 +48,7 @@ class VentaController extends Controller
         return view('ventas.create', [
             'clientes' => $clientes,
             'productosDisponibles' => $productosDisponibles,
+            'metodosPago' => Venta::METODOS,
             'clienteSeleccionado' => $request->query('cliente_id'),
         ]);
     }
@@ -81,6 +82,7 @@ class VentaController extends Controller
                     'cliente_id' => $datos['cliente_id'] ?? null,
                     'user_id' => $usuarioId,
                     'total' => $subtotal,
+                    'metodo_pago' => $datos['metodo_pago'],
                 ]);
 
                 $venta->detalles()->create([
