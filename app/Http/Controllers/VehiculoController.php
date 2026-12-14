@@ -8,13 +8,19 @@ use App\Models\Cliente;
 use App\Models\Vehiculo;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class VehiculoController extends Controller
 {
     public function index(Request $request)
     {
+        $usuario = Auth::user();
+
         $vehiculos = Vehiculo::with('cliente')
             ->withCount('ordenesReparacion')
+            ->when($usuario->tieneRol('cliente'), function ($query) use ($usuario) {
+                $query->where('cliente_id', $usuario->cliente?->id ?? 0);
+            })
             ->buscar($request->query('q'))
             ->orderBy('placa')
             ->paginate(15)
@@ -49,6 +55,10 @@ class VehiculoController extends Controller
 
     public function show(Vehiculo $vehiculo)
     {
+        if (Auth::user()->tieneRol('cliente') && $vehiculo->cliente_id !== Auth::user()->cliente?->id) {
+            abort(403, 'Solo puedes consultar tus propios vehículos.');
+        }
+        
         $vehiculo->load([
             'cliente',
             'ordenesReparacion' => fn($query) => $query->with('tecnico')->latest(),

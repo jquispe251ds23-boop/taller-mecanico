@@ -6,10 +6,10 @@ use App\Http\Controllers\OrdenReparacionController;
 use App\Http\Controllers\ProductoController;
 use App\Http\Controllers\SesionController;
 use App\Http\Controllers\TecnicoController;
+use App\Http\Controllers\UsuarioController;
 use App\Http\Controllers\VehiculoController;
 use App\Http\Controllers\VentaController;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\UsuarioController;
 
 // Solo para quien NO ha iniciado sesión
 Route::middleware('guest')->group(function () {
@@ -28,21 +28,13 @@ Route::middleware('auth')->group(function () {
 
     // 1. Solo Administrador
     Route::middleware('rol:administrador')->group(function () {
-        Route::resource('clientes', ClienteController::class)
-            ->only(['destroy']);
-
-        Route::resource('vehiculos', VehiculoController::class)
-            ->only(['destroy']);
-
-        Route::resource('productos', ProductoController::class)
-            ->only(['destroy']);
-
+        Route::resource('clientes', ClienteController::class)->only(['destroy']);
+        Route::resource('vehiculos', VehiculoController::class)->only(['destroy']);
+        Route::resource('productos', ProductoController::class)->only(['destroy']);
         Route::resource('ordenes', OrdenReparacionController::class)
             ->parameters(['ordenes' => 'orden'])
             ->only(['destroy']);
-
-        Route::resource('ventas', VentaController::class)
-            ->only(['destroy']);
+        Route::resource('ventas', VentaController::class)->only(['destroy']);
 
         Route::resource('tecnicos', TecnicoController::class)
             ->parameters(['tecnicos' => 'tecnico'])
@@ -61,10 +53,12 @@ Route::middleware('auth')->group(function () {
             ->only(['create', 'store', 'edit', 'update']);
 
         Route::resource('vehiculos', VehiculoController::class)
-            ->only(['create', 'store', 'edit', 'update']);
+            ->only(['create', 'store']);
 
         Route::resource('productos', ProductoController::class)
             ->only(['create', 'store', 'edit', 'update']);
+        Route::post('productos/{producto}/movimientos', [ProductoController::class, 'registrarMovimiento'])
+            ->name('productos.movimientos.store');
 
         Route::resource('ordenes', OrdenReparacionController::class)
             ->parameters(['ordenes' => 'orden'])
@@ -82,6 +76,12 @@ Route::middleware('auth')->group(function () {
 
     // 3. Personal del Taller (Administrador, Técnico Mecánico y Encargado de Ventas)
     Route::middleware('rol:administrador,tecnico_mecanico,encargado_ventas')->group(function () {
+        Route::resource('clientes', ClienteController::class)
+            ->only(['index', 'show']);
+
+        Route::resource('vehiculos', VehiculoController::class)
+            ->only(['edit', 'update']);
+
         Route::resource('ordenes', OrdenReparacionController::class)
             ->parameters(['ordenes' => 'orden'])
             ->only(['edit', 'update']);
@@ -89,21 +89,20 @@ Route::middleware('auth')->group(function () {
             ->name('ordenes.detalles.store');
         Route::delete('ordenes/{orden}/detalles/{detalle}', [OrdenReparacionController::class, 'eliminarDetalle'])
             ->name('ordenes.detalles.destroy');
-
-        Route::post('productos/{producto}/movimientos', [ProductoController::class, 'registrarMovimiento'])
-            ->name('productos.movimientos.store');
     });
 
-    // 4. Lectura general (index y show al final para evitar colisiones con /create)
-    Route::resource('clientes', ClienteController::class)
-        ->only(['index', 'show']);
+    // 4. Ventas (solo Admin, Ventas y Cliente para ver sus propias compras; Técnico excluido)
+    Route::middleware('rol:administrador,encargado_ventas,cliente')->group(function () {
+        Route::resource('ventas', VentaController::class)
+            ->only(['index', 'show']);
+    });
+
+    // 5. Lectura general (con filtrado por propietario dentro de los controladores para el rol cliente)
     Route::resource('vehiculos', VehiculoController::class)
         ->only(['index', 'show']);
     Route::resource('productos', ProductoController::class)
         ->only(['index', 'show']);
     Route::resource('ordenes', OrdenReparacionController::class)
         ->parameters(['ordenes' => 'orden'])
-        ->only(['index', 'show']);
-    Route::resource('ventas', VentaController::class)
         ->only(['index', 'show']);
 });

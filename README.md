@@ -42,17 +42,25 @@ Contraseña para todas las cuentas: `password`
 
 ### Matriz de permisos por rol
 
-| Acción / Módulo | Administrador | Técnico mecánico | Encargado de ventas |
-|-----------------|:-------------:|:----------------:|:-------------------:|
-| Iniciar y cerrar sesión (`/login`, `/logout`) | ✔ | ✔ | ✔ |
-| Panel de Inicio (`/`) | ✔ | ✔ | ✔ |
-| Clientes y Vehículos (ver listado y ficha) | ✔ | ✔ | ✔ |
-| Clientes y Vehículos (crear, editar) | ✔ | ✖ | ✔ |
-| Clientes y Vehículos (eliminar) | ✔ | ✖ | ✖ |
-| Órdenes de Reparación (ver, editar diagnóstico y repuestos) | ✔ | ✔ | ✔ |
-| Órdenes de Reparación (crear, registrar pagos, eliminar) | ✔ | ✖ | ✔ |
-| Ventas de Mostrador (ver, crear, gestionar ítems) | ✔ | ✖ | ✔ |
-| Ventas de Mostrador (anular venta) | ✔ | ✖ | ✖ |
-| Inventario / Kardex (ver catálogo y registrar movimientos) | ✔ | ✔ | ✔ |
-| Inventario / Kardex (crear, editar, eliminar productos) | ✔ | ✖ | ✔ |
-| Técnicos Mecánicos y Usuarios del Sistema | ✔ | ✖ | ✖ |
+| Acción / Módulo | Administrador | Encargado de ventas | Técnico mecánico | Cliente |
+|-----------------|:-------------:|:-------------------:|:----------------:|:-------:|
+| Iniciar y cerrar sesión (`/login`, `/logout`) | ✔ | ✔ | ✔ | ✔ |
+| Panel de Inicio (`/`) | KPIs completos | KPIs operativos | Panel de taller | Portal del Cliente |
+| Clientes (ver listado y ficha) | ✔ | ✔ | ✔ | ✖ (`403`) |
+| Clientes (crear, editar) | ✔ | ✔ | ✖ | ✖ (`403`) |
+| Clientes (eliminar) | ✔ | ✖ | ✖ | ✖ (`403`) |
+| Vehículos (ver listado y ficha) | ✔ | ✔ | ✔ | Solo los suyos |
+| Vehículos (crear) | ✔ | ✔ | ✖ | ✖ (`403`) |
+| Vehículos (editar ficha técnica) | ✔ | ✔ | ✔ | ✖ (`403`) |
+| Vehículos (eliminar) | ✔ | ✖ | ✖ | ✖ (`403`) |
+| Órdenes de Reparación (ver) | ✔ | ✔ | ✔ | Solo las suyas |
+| Órdenes de Reparación (crear, registrar pagos) | ✔ | ✔ | ✖ | ✖ (`403`) |
+| Órdenes de Reparación (editar diagnóstico y repuestos) | ✔ | ✔ | ✔ | ✖ (`403`) |
+| Órdenes de Reparación (eliminar) | ✔ | ✖ | ✖ | ✖ (`403`) |
+| Ventas de Mostrador (ver) | ✔ | ✔ | ✖ (`403`) | Solo sus compras |
+| Ventas de Mostrador (crear y gestionar ítems) | ✔ | ✔ | ✖ (`403`) | ✖ (`403`) |
+| Ventas de Mostrador (anular venta) | ✔ | ✖ | ✖ (`403`) | ✖ (`403`) |
+| Inventario / Catálogo (ver productos y stock) | ✔ | ✔ | ✔ | ✔ |
+| Inventario / Catálogo (crear, editar, Kardex) | ✔ | ✔ | ✖ (`403`) | ✖ (`403`) |
+| Inventario / Catálogo (eliminar productos) | ✔ | ✖ | ✖ (`403`) | ✖ (`403`) |
+| Técnicos Mecánicos y Usuarios del Sistema | ✔ | ✖ (`403`) | ✖ (`403`) | ✖ (`403`) |

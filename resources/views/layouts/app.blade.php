@@ -58,15 +58,25 @@
             @auth
                 <ul>
                     <li><a href="{{ route('inicio') }}">Inicio</a></li>
-                    <li><a href="{{ route('clientes.index') }}">Clientes</a></li>
-                    @if (auth()->user()->tieneRol('administrador'))
-                        <li><a href="{{ route('tecnicos.index') }}">Técnicos</a></li>
-                        <li><a href="{{ route('usuarios.index') }}">Usuarios</a></li>
+
+                    @if (auth()->user()->tieneRol('cliente'))
+                        <li><a href="{{ route('vehiculos.index') }}">Mis Vehículos</a></li>
+                        <li><a href="{{ route('ordenes.index') }}">Mis Reparaciones</a></li>
+                        <li><a href="{{ route('ventas.index') }}">Mis Compras</a></li>
+                        <li><a href="{{ route('productos.index') }}">Catálogo</a></li>
+                    @else
+                        <li><a href="{{ route('clientes.index') }}">Clientes</a></li>
+                        @if (auth()->user()->tieneRol('administrador'))
+                            <li><a href="{{ route('tecnicos.index') }}">Técnicos</a></li>
+                            <li><a href="{{ route('usuarios.index') }}">Usuarios</a></li>
+                        @endif
+                        <li><a href="{{ route('vehiculos.index') }}">Vehículos</a></li>
+                        <li><a href="{{ route('ordenes.index') }}">Reparaciones</a></li>
+                        @if (auth()->user()->tieneRol('administrador', 'encargado_ventas'))
+                            <li><a href="{{ route('ventas.index') }}">Ventas</a></li>
+                        @endif
+                        <li><a href="{{ route('productos.index') }}">Inventario</a></li>
                     @endif
-                    <li><a href="{{ route('vehiculos.index') }}">Vehículos</a></li>
-                    <li><a href="{{ route('ordenes.index') }}">Reparaciones</a></li>
-                    <li><a href="{{ route('ventas.index') }}">Ventas</a></li>
-                    <li><a href="{{ route('productos.index') }}">Inventario</a></li>
                 </ul>
                 <ul>
                     <li>

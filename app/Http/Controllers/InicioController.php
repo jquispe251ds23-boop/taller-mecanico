@@ -9,15 +9,52 @@ use App\Models\Producto;
 use App\Models\User;
 use App\Models\Vehiculo;
 use App\Models\Venta;
+use Illuminate\Support\Facades\Auth;
 
 class InicioController extends Controller
 {
     public function __invoke()
     {
+        $usuario = Auth::user();
+
+        // Portal exclusivo para usuarios con rol Cliente
+        if ($usuario->tieneRol('cliente')) {
+            $cliente = $usuario->cliente;
+
+            $misVehiculos = $cliente
+                ? $cliente->vehiculos()->withCount('ordenesReparacion')->orderBy('placa')->get()
+                : collect();
+
+            $misOrdenes = $cliente
+                ? OrdenReparacion::with(['vehiculo', 'tecnico'])
+                    ->withSum('pagos', 'monto')
+                    ->whereHas('vehiculo', fn($q) => $q->where('cliente_id', $cliente->id))
+                    ->latest()
+                    ->get()
+                : collect();
+
+            $misVentas = $cliente
+                ? Venta::withCount('detalles')
+                    ->where('cliente_id', $cliente->id)
+                    ->latest()
+                    ->take(5)
+                    ->get()
+                : collect();
+
+            return view('inicio', [
+                'esCliente' => true,
+                'cliente' => $cliente,
+                'misVehiculos' => $misVehiculos,
+                'misOrdenes' => $misOrdenes,
+                'misVentas' => $misVentas,
+                'estados' => OrdenReparacion::ESTADOS,
+            ]);
+        }
+
+        // Panel del personal del taller (Administrador, Ventas, Técnico)
         $hoy = now()->toDateString();
         $inicioMes = now()->startOfMonth();
 
-        // 1. Indicadores financieros (Reparaciones cobradas + Ventas de mostrador)
         $cobrosOrdenesHoy = (float) Pago::whereDate('fecha_pago', $hoy)->sum('monto');
         $ventasMostradorHoy = (float) Venta::whereDate('created_at', $hoy)->sum('total');
         $ingresosHoy = round($cobrosOrdenesHoy + $ventasMostradorHoy, 2);
@@ -26,7 +63,6 @@ class InicioController extends Controller
         $ventasMostradorMes = (float) Venta::where('created_at', '>=', $inicioMes)->sum('total');
         $ingresosMes = round($cobrosOrdenesMes + $ventasMostradorMes, 2);
 
-        // 2. Estado operativo del taller
         $conteoPorEstado = OrdenReparacion::query()
             ->selectRaw('estado, COUNT(*) as total')
             ->groupBy('estado')
@@ -37,7 +73,6 @@ class InicioController extends Controller
             + (int) ($conteoPorEstado['esperando_repuestos'] ?? 0)
             + (int) ($conteoPorEstado['lista_para_entrega'] ?? 0);
 
-        // 3. Conteos generales
         $resumenGeneral = [
             'clientes' => Cliente::count(),
             'vehiculos' => Vehiculo::count(),
@@ -45,7 +80,6 @@ class InicioController extends Controller
             'productos' => Producto::count(),
         ];
 
-        // 4. Alertas de inventario (stock <= stock_minimo)
         $productosStockBajo = Producto::query()
             ->conStockBajo()
             ->orderBy('stock')
@@ -55,7 +89,6 @@ class InicioController extends Controller
 
         $totalStockBajo = Producto::query()->conStockBajo()->count();
 
-        // 5. Actividad reciente
         $ordenesRecientes = OrdenReparacion::query()
             ->with(['vehiculo.cliente', 'tecnico'])
             ->latest()
@@ -70,6 +103,7 @@ class InicioController extends Controller
             ->get();
 
         return view('inicio', [
+            'esCliente' => false,
             'ingresosHoy' => $ingresosHoy,
             'cobrosOrdenesHoy' => $cobrosOrdenesHoy,
             'ventasMostradorHoy' => $ventasMostradorHoy,

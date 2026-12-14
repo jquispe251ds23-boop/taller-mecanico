@@ -23,10 +23,15 @@ class OrdenReparacionController extends Controller
     public function index(Request $request)
     {
         $estadoSeleccionado = (string) $request->query('estado', '');
+        $usuario = Auth::user();
 
         $ordenes = OrdenReparacion::query()
             ->with(['vehiculo.cliente', 'tecnico'])
             ->withSum('pagos', 'monto')
+            ->when($usuario->tieneRol('cliente'), function ($query) use ($usuario) {
+                $clienteId = $usuario->cliente?->id ?? 0;
+                $query->whereHas('vehiculo', fn($q) => $q->where('cliente_id', $clienteId));
+            })
             ->buscar($request->query('q'))
             ->porEstado($estadoSeleccionado)
             ->latest()
@@ -81,6 +86,17 @@ class OrdenReparacionController extends Controller
 
     public function show(OrdenReparacion $orden)
     {
+        $orden->load([
+            'vehiculo.cliente',
+            'tecnico',
+            'detalles.producto',
+            'pagos' => fn($query) => $query->latest('fecha_pago'),
+        ]);
+
+        if (Auth::user()->tieneRol('cliente') && $orden->vehiculo?->cliente_id !== Auth::user()->cliente?->id) {
+            abort(403, 'Solo puedes consultar tus propias órdenes de reparación.');
+        }
+        
         $orden->load([
             'vehiculo.cliente',
             'tecnico',
