@@ -3,12 +3,15 @@
 @section('titulo', 'Orden #' . $orden->id . ' · ' . $orden->vehiculo->placa)
 
 @section('contenido')
+    @php
+        $esPersonalTaller = auth()->user()->tieneRol('administrador', 'tecnico_mecanico', 'encargado_ventas');
+        $puedeCobrar = auth()->user()->tieneRol('administrador', 'encargado_ventas');
+    @endphp
+
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
         <h1>Orden #{{ $orden->id }} · {{ $orden->vehiculo->placa }}</h1>
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
-        <h1>Orden #{{ $orden->id }} · {{ $orden->vehiculo->placa }}</h1>
         <div class="acciones">
-            @if ($orden->estado === 'pendiente' && $orden->detalles->isEmpty() && $orden->pagos->isEmpty())
+            @if (auth()->user()->tieneRol('administrador') && $orden->estado === 'pendiente' && $orden->detalles->isEmpty() && $orden->pagos->isEmpty())
                 <form method="POST" action="{{ route('ordenes.destroy', $orden) }}"
                       onsubmit="return confirm('¿Seguro que deseas eliminar la orden #{{ $orden->id }}?');">
                     @csrf
@@ -20,7 +23,6 @@
             <a href="{{ route('ordenes.index') }}" role="button" class="secondary">Volver al listado</a>
         </div>
     </div>
-    </div>
 
     <article>
         <div class="grid">
@@ -31,9 +33,13 @@
                     </a>
                 </p>
                 <p><strong>Propietario:</strong>
-                    <a href="{{ route('clientes.show', $orden->vehiculo->cliente) }}">
+                    @if ($esPersonalTaller)
+                        <a href="{{ route('clientes.show', $orden->vehiculo->cliente) }}">
+                            {{ $orden->vehiculo->cliente->apellidos }}, {{ $orden->vehiculo->cliente->nombres }}
+                        </a>
+                    @else
                         {{ $orden->vehiculo->cliente->apellidos }}, {{ $orden->vehiculo->cliente->nombres }}
-                    </a>
+                    @endif
                     (Tel: {{ $orden->vehiculo->cliente->telefono ?? 'Sin teléfono' }})
                 </p>
                 <p><strong>Ingreso:</strong> {{ $orden->created_at->format('d/m/Y H:i') }}</p>
@@ -57,78 +63,90 @@
 
     <h2>1. Diagnóstico, trabajos realizados y estado</h2>
 
-    <form method="POST" novalidate action="{{ route('ordenes.update', $orden) }}">
-        @csrf
-        @method('PUT')
+    @if ($esPersonalTaller)
+        <form method="POST" novalidate action="{{ route('ordenes.update', $orden) }}">
+            @csrf
+            @method('PUT')
 
-        <div class="grid">
-            <div>
-                <label for="tecnico_id">Técnico asignado</label>
-                <select id="tecnico_id" name="tecnico_id" @error('tecnico_id') aria-invalid="true" @enderror>
-                    <option value="">— Sin asignar —</option>
-                    @foreach ($tecnicos as $tecnico)
-                        <option value="{{ $tecnico->id }}"
-                            @selected((string) old('tecnico_id', $orden->tecnico_id) === (string) $tecnico->id)>
-                            {{ $tecnico->name }}
-                        </option>
-                    @endforeach
-                </select>
-                @error('tecnico_id')<small>{{ $message }}</small>@enderror
+            <div class="grid">
+                <div>
+                    <label for="tecnico_id">Técnico asignado</label>
+                    <select id="tecnico_id" name="tecnico_id" @error('tecnico_id') aria-invalid="true" @enderror>
+                        <option value="">— Sin asignar —</option>
+                        @foreach ($tecnicos as $tecnico)
+                            <option value="{{ $tecnico->id }}"
+                                @selected((string) old('tecnico_id', $orden->tecnico_id) === (string) $tecnico->id)>
+                                {{ $tecnico->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                    @error('tecnico_id')<small>{{ $message }}</small>@enderror
+                </div>
+
+                <div>
+                    <label for="estado">Estado de la orden *</label>
+                    <select id="estado" name="estado" required @error('estado') aria-invalid="true" @enderror>
+                        @foreach ($estados as $clave => $etiqueta)
+                            <option value="{{ $clave }}"
+                                @selected(old('estado', $orden->estado) === $clave)>
+                                {{ $etiqueta }}
+                            </option>
+                        @endforeach
+                    </select>
+                    @error('estado')<small>{{ $message }}</small>@enderror
+                </div>
+
+                <div>
+                    <label for="costo_mano_obra">Costo mano de obra (S/) *</label>
+                    <input id="costo_mano_obra" name="costo_mano_obra" type="number" step="0.01" min="0" required
+                           value="{{ old('costo_mano_obra', $orden->costo_mano_obra) }}"
+                           @error('costo_mano_obra') aria-invalid="true" @enderror>
+                    @error('costo_mano_obra')<small>{{ $message }}</small>@enderror
+                </div>
             </div>
 
-            <div>
-                <label for="estado">Estado de la orden *</label>
-                <select id="estado" name="estado" required @error('estado') aria-invalid="true" @enderror>
-                    @foreach ($estados as $clave => $etiqueta)
-                        <option value="{{ $clave }}"
-                            @selected(old('estado', $orden->estado) === $clave)>
-                            {{ $etiqueta }}
-                        </option>
-                    @endforeach
-                </select>
-                @error('estado')<small>{{ $message }}</small>@enderror
+            <label for="falla_reportada">Falla reportada *</label>
+            <textarea id="falla_reportada" name="falla_reportada" rows="2" required
+                      @error('falla_reportada') aria-invalid="true" @enderror>{{ old('falla_reportada', $orden->falla_reportada) }}</textarea>
+            @error('falla_reportada')<small>{{ $message }}</small>@enderror
+
+            <div class="grid">
+                <div>
+                    <label for="diagnostico">Diagnóstico técnico</label>
+                    <textarea id="diagnostico" name="diagnostico" rows="3"
+                              placeholder="Resultado de la inspección técnica…"
+                              @error('diagnostico') aria-invalid="true" @enderror>{{ old('diagnostico', $orden->diagnostico) }}</textarea>
+                    @error('diagnostico')<small>{{ $message }}</small>@enderror
+                </div>
+
+                <div>
+                    <label for="trabajos_realizados">Trabajos realizados</label>
+                    <textarea id="trabajos_realizados" name="trabajos_realizados" rows="3"
+                              placeholder="Detalle de reparaciones efectuadas…"
+                              @error('trabajos_realizados') aria-invalid="true" @enderror>{{ old('trabajos_realizados', $orden->trabajos_realizados) }}</textarea>
+                    @error('trabajos_realizados')<small>{{ $message }}</small>@enderror
+                </div>
             </div>
 
-            <div>
-                <label for="costo_mano_obra">Costo mano de obra (S/) *</label>
-                <input id="costo_mano_obra" name="costo_mano_obra" type="number" step="0.01" min="0" required
-                       value="{{ old('costo_mano_obra', $orden->costo_mano_obra) }}"
-                       @error('costo_mano_obra') aria-invalid="true" @enderror>
-                @error('costo_mano_obra')<small>{{ $message }}</small>@enderror
+            <button type="submit">Guardar cambios de la orden</button>
+        </form>
+    @else
+        <article>
+            <div class="grid">
+                <p><strong>Técnico asignado:</strong> {{ $orden->tecnico?->name ?? 'Sin asignar' }}</p>
+                <p><strong>Estado actual:</strong> <mark>{{ $orden->etiquetaEstado() }}</mark></p>
             </div>
-        </div>
-
-        <label for="falla_reportada">Falla reportada *</label>
-        <textarea id="falla_reportada" name="falla_reportada" rows="2" required
-                  @error('falla_reportada') aria-invalid="true" @enderror>{{ old('falla_reportada', $orden->falla_reportada) }}</textarea>
-        @error('falla_reportada')<small>{{ $message }}</small>@enderror
-
-        <div class="grid">
-            <div>
-                <label for="diagnostico">Diagnóstico técnico</label>
-                <textarea id="diagnostico" name="diagnostico" rows="3"
-                          placeholder="Resultado de la inspección técnica…"
-                          @error('diagnostico') aria-invalid="true" @enderror>{{ old('diagnostico', $orden->diagnostico) }}</textarea>
-                @error('diagnostico')<small>{{ $message }}</small>@enderror
-            </div>
-
-            <div>
-                <label for="trabajos_realizados">Trabajos realizados</label>
-                <textarea id="trabajos_realizados" name="trabajos_realizados" rows="3"
-                          placeholder="Detalle de reparaciones efectuadas…"
-                          @error('trabajos_realizados') aria-invalid="true" @enderror>{{ old('trabajos_realizados', $orden->trabajos_realizados) }}</textarea>
-                @error('trabajos_realizados')<small>{{ $message }}</small>@enderror
-            </div>
-        </div>
-
-        <button type="submit">Guardar cambios de la orden</button>
-    </form>
+            <p><strong>Falla reportada:</strong> {{ $orden->falla_reportada }}</p>
+            <p><strong>Diagnóstico técnico:</strong> {{ $orden->diagnostico ?: 'Pendiente de evaluación' }}</p>
+            <p><strong>Trabajos realizados:</strong> {{ $orden->trabajos_realizados ?: 'Aún sin registrar' }}</p>
+        </article>
+    @endif
 
     <hr>
 
     <h2>2. Repuestos e insumos utilizados ({{ $orden->detalles->count() }})</h2>
 
-    @if ($orden->estado !== 'entregada')
+    @if ($esPersonalTaller && $orden->estado !== 'entregada')
         <form method="POST" novalidate action="{{ route('ordenes.detalles.store', $orden) }}">
             @csrf
             <div class="grid">
@@ -171,7 +189,9 @@
                     <th>Cantidad</th>
                     <th>Precio unit.</th>
                     <th>Subtotal</th>
-                    <th></th>
+                    @if ($esPersonalTaller && $orden->estado !== 'entregada')
+                        <th></th>
+                    @endif
                 </tr>
             </thead>
             <tbody>
@@ -182,8 +202,8 @@
                         <td>{{ $detalle->cantidad }}</td>
                         <td>S/ {{ number_format((float) $detalle->precio_unitario, 2) }}</td>
                         <td><strong>S/ {{ number_format($detalle->subtotal(), 2) }}</strong></td>
-                        <td>
-                            @if ($orden->estado !== 'entregada')
+                        @if ($esPersonalTaller && $orden->estado !== 'entregada')
+                            <td>
                                 <form method="POST"
                                       action="{{ route('ordenes.detalles.destroy', [$orden, $detalle]) }}"
                                       onsubmit="return confirm('¿Quitar {{ $detalle->producto->nombre }} y devolver {{ $detalle->cantidad }} unidad(es) al inventario?');">
@@ -191,8 +211,8 @@
                                     @method('DELETE')
                                     <button type="submit" class="secondary">Quitar</button>
                                 </form>
-                            @endif
-                        </td>
+                            </td>
+                        @endif
                     </tr>
                 @endforeach
             </tbody>
@@ -203,7 +223,7 @@
 
     <h2>3. Pagos registrados ({{ $orden->pagos->count() }})</h2>
 
-    @if ($saldoPendiente > 0)
+    @if ($puedeCobrar && $saldoPendiente > 0)
         <form method="POST" novalidate action="{{ route('ordenes.pagos.store', $orden) }}">
             @csrf
             <div class="grid">

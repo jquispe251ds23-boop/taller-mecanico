@@ -55,12 +55,16 @@ class VehiculoController extends Controller
 
     public function show(Vehiculo $vehiculo)
     {
-        if (Auth::user()->tieneRol('cliente') && $vehiculo->cliente_id !== Auth::user()->cliente?->id) {
-            abort(403, 'Solo puedes consultar tus propios vehículos.');
+        $usuario = Auth::user();
+        if ($usuario->tieneRol('cliente')) {
+            $clienteId = $usuario->cliente?->id;
+            if (!$clienteId || $vehiculo->cliente_id !== $clienteId) {
+                abort(403, 'Solo puedes consultar tus propios vehículos.');
+            }
         }
-        
+
         $vehiculo->load([
-            'cliente',
+            'cliente.user',
             'ordenesReparacion' => fn($query) => $query->with('tecnico')->latest(),
         ]);
 

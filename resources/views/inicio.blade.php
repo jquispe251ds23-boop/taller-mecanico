@@ -181,20 +181,21 @@
         </div>
 
         {{-- Tarjetas KPI principales --}}
+        {{-- Tarjetas KPI principales --}}
         <div class="grid">
             @if (auth()->user()->tieneRol('administrador', 'encargado_ventas'))
-                <article>
+                <article style="border-top: 4px solid #059669;">
                     <header><strong>Ingresos de hoy</strong></header>
-                    <h2 style="margin-bottom:0.25rem;">S/ {{ number_format($ingresosHoy, 2) }}</h2>
+                    <h2 style="margin-bottom:0.25rem; color:#059669;">S/ {{ number_format($ingresosHoy, 2) }}</h2>
                     <small>
                         Reparaciones: S/ {{ number_format($cobrosOrdenesHoy, 2) }} ·
                         Mostrador: S/ {{ number_format($ventasMostradorHoy, 2) }}
                     </small>
                 </article>
 
-                <article>
+                <article style="border-top: 4px solid #0284c7;">
                     <header><strong>Ingresos del mes ({{ now()->translatedFormat('F') }})</strong></header>
-                    <h2 style="margin-bottom:0.25rem;">S/ {{ number_format($ingresosMes, 2) }}</h2>
+                    <h2 style="margin-bottom:0.25rem; color:#0284c7;">S/ {{ number_format($ingresosMes, 2) }}</h2>
                     <small>
                         Reparaciones: S/ {{ number_format($cobrosOrdenesMes, 2) }} ·
                         Mostrador: S/ {{ number_format($ventasMostradorMes, 2) }}
@@ -202,23 +203,23 @@
                 </article>
             @endif
 
-            <article>
+            <article style="border-top: 4px solid #7a1622;">
                 <header><strong>Órdenes activas en taller</strong></header>
-                <h2 style="margin-bottom:0.25rem;">{{ $ordenesActivas }}</h2>
+                <h2 style="margin-bottom:0.25rem; color:#7a1622;">{{ $ordenesActivas }}</h2>
                 <small>
                     Entregadas acumuladas: {{ (int) ($conteoPorEstado['entregada'] ?? 0) }}
                 </small>
             </article>
 
-            <article>
+            <article style="border-top: 4px solid #d97706;">
                 <header><strong>Alertas de stock bajo</strong></header>
-                <h2 style="margin-bottom:0.25rem;">{{ $totalStockBajo }}</h2>
+                <h2 style="margin-bottom:0.25rem; color:#d97706;">{{ $totalStockBajo }}</h2>
                 <small>
                     De {{ $resumenGeneral['productos'] }} productos en inventario
                 </small>
             </article>
         </div>
-
+        
         {{-- Barra de resumen de entidades y estados de taller --}}
         <div class="grid">
             <article>

@@ -3,15 +3,22 @@
 @section('titulo', 'Venta #' . $venta->id)
 
 @section('contenido')
+    @php
+        $puedeGestionar = auth()->user()->tieneRol('administrador', 'encargado_ventas');
+        $esCliente = auth()->user()->tieneRol('cliente');
+    @endphp
+
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
         <h1>Comprobante de Venta #{{ $venta->id }}</h1>
         <div class="acciones">
-            <form method="POST" action="{{ route('ventas.destroy', $venta) }}"
-                onsubmit="return confirm('¿Seguro que deseas anular la venta #{{ $venta->id }}? Se devolverá todo el stock al inventario.');">
-                @csrf
-                @method('DELETE')
-                <button type="submit" class="contrast">Anular venta</button>
-            </form>
+            @if (auth()->user()->tieneRol('administrador'))
+                <form method="POST" action="{{ route('ventas.destroy', $venta) }}"
+                    onsubmit="return confirm('¿Seguro que deseas anular la venta #{{ $venta->id }}? Se devolverá todo el stock al inventario.');">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="contrast">Anular venta</button>
+                </form>
+            @endif
 
             <a href="{{ route('ventas.index') }}" role="button" class="secondary">Volver al listado</a>
         </div>
@@ -22,9 +29,13 @@
             <div>
                 <p><strong>Cliente:</strong>
                     @if ($venta->cliente)
-                        <a href="{{ route('clientes.show', $venta->cliente) }}">
+                        @if ($esCliente)
                             {{ $venta->cliente->apellidos }}, {{ $venta->cliente->nombres }}
-                        </a>
+                        @else
+                            <a href="{{ route('clientes.show', $venta->cliente) }}">
+                                {{ $venta->cliente->apellidos }}, {{ $venta->cliente->nombres }}
+                            </a>
+                        @endif
                         (DNI: {{ $venta->cliente->dni }})
                     @else
                         Cliente general (Mostrador)
@@ -41,37 +52,39 @@
         </div>
     </article>
 
-    <h2>Agregar más productos a esta venta</h2>
+    @if ($puedeGestionar)
+        <h2>Agregar más productos a esta venta</h2>
 
-    <form method="POST" novalidate action="{{ route('ventas.detalles.store', $venta) }}">
-        @csrf
-        <div class="grid">
-            <div>
-                <label for="producto_id">Producto *</label>
-                <select id="producto_id" name="producto_id" required @error('producto_id') aria-invalid="true" @enderror>
-                    <option value="">— Selecciona un producto con stock —</option>
-                    @foreach ($productosDisponibles as $prod)
-                        <option value="{{ $prod->id }}" @selected((string) old('producto_id') === (string) $prod->id)>
-                            {{ $prod->codigo }} · {{ $prod->nombre }} (S/ {{ number_format((float) $prod->precio_venta, 2) }} ·
-                            Stock: {{ $prod->stock }})
-                        </option>
-                    @endforeach
-                </select>
-                @error('producto_id')<small>{{ $message }}</small>@enderror
-            </div>
+        <form method="POST" novalidate action="{{ route('ventas.detalles.store', $venta) }}">
+            @csrf
+            <div class="grid">
+                <div>
+                    <label for="producto_id">Producto *</label>
+                    <select id="producto_id" name="producto_id" required @error('producto_id') aria-invalid="true" @enderror>
+                        <option value="">— Selecciona un producto con stock —</option>
+                        @foreach ($productosDisponibles as $prod)
+                            <option value="{{ $prod->id }}" @selected((string) old('producto_id') === (string) $prod->id)>
+                                {{ $prod->codigo }} · {{ $prod->nombre }} (S/ {{ number_format((float) $prod->precio_venta, 2) }} ·
+                                Stock: {{ $prod->stock }})
+                            </option>
+                        @endforeach
+                    </select>
+                    @error('producto_id')<small>{{ $message }}</small>@enderror
+                </div>
 
-            <div>
-                <label for="cantidad">Cantidad *</label>
-                <input id="cantidad" name="cantidad" type="number" min="1" required value="{{ old('cantidad', 1) }}"
-                    @error('cantidad') aria-invalid="true" @enderror>
-                @error('cantidad')<small>{{ $message }}</small>@enderror
-            </div>
+                <div>
+                    <label for="cantidad">Cantidad *</label>
+                    <input id="cantidad" name="cantidad" type="number" min="1" required value="{{ old('cantidad', 1) }}"
+                        @error('cantidad') aria-invalid="true" @enderror>
+                    @error('cantidad')<small>{{ $message }}</small>@enderror
+                </div>
 
-            <div style="display:flex; align-items:end;">
-                <button type="submit">+ Agregar producto</button>
+                <div style="display:flex; align-items:end;">
+                    <button type="submit">+ Agregar producto</button>
+                </div>
             </div>
-        </div>
-    </form>
+        </form>
+    @endif
 
     <h2>Detalle de productos ({{ $venta->detalles->count() }})</h2>
 
@@ -84,7 +97,9 @@
                     <th>Cantidad</th>
                     <th>Precio unit.</th>
                     <th>Subtotal</th>
-                    <th></th>
+                    @if ($puedeGestionar)
+                        <th></th>
+                    @endif
                 </tr>
             </thead>
             <tbody>
@@ -95,23 +110,25 @@
                         <td>{{ $detalle->cantidad }}</td>
                         <td>S/ {{ number_format((float) $detalle->precio_unitario, 2) }}</td>
                         <td><strong>S/ {{ number_format($detalle->subtotal(), 2) }}</strong></td>
-                        <td>
-                            @if ($venta->detalles->count() > 1)
-                                <form method="POST" action="{{ route('ventas.detalles.destroy', [$venta, $detalle]) }}"
-                                    onsubmit="return confirm('¿Quitar {{ $detalle->producto->nombre }} y devolver {{ $detalle->cantidad }} unidad(es) al inventario?');">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="secondary">Quitar</button>
-                                </form>
-                            @endif
-                        </td>
+                        @if ($puedeGestionar)
+                            <td>
+                                @if ($venta->detalles->count() > 1)
+                                    <form method="POST" action="{{ route('ventas.detalles.destroy', [$venta, $detalle]) }}"
+                                        onsubmit="return confirm('¿Quitar {{ $detalle->producto->nombre }} y devolver {{ $detalle->cantidad }} unidad(es) al inventario?');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="secondary">Quitar</button>
+                                    </form>
+                                @endif
+                            </td>
+                        @endif
                     </tr>
                 @endforeach
             </tbody>
             <tfoot>
                 <tr>
                     <th colspan="4" style="text-align:right;">Total venta:</th>
-                    <th colspan="2"><strong>S/ {{ number_format((float) $venta->total, 2) }}</strong></th>
+                    <th colspan="{{ $puedeGestionar ? 2 : 1 }}"><strong>S/ {{ number_format((float) $venta->total, 2) }}</strong></th>
                 </tr>
             </tfoot>
         </table>

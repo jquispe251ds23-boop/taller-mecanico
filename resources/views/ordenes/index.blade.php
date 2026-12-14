@@ -1,11 +1,13 @@
 @extends('layouts.app')
 
-@section('titulo', 'Órdenes de reparación')
+@section('titulo', auth()->user()->tieneRol('cliente') ? 'Mis reparaciones' : 'Órdenes de reparación')
 
 @section('contenido')
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
-        <h1>Órdenes de reparación</h1>
-        <a href="{{ route('ordenes.create') }}" role="button">+ Nueva orden</a>
+        <h1>{{ auth()->user()->tieneRol('cliente') ? 'Mis reparaciones' : 'Órdenes de reparación' }}</h1>
+        @if (auth()->user()->tieneRol('administrador', 'encargado_ventas'))
+            <a href="{{ route('ordenes.create') }}" role="button">+ Nueva orden</a>
+        @endif
     </div>
 
     <form method="GET" action="{{ route('ordenes.index') }}">
@@ -80,7 +82,9 @@
                             @endif
                         </td>
                         <td class="acciones">
-                            <a href="{{ route('ordenes.show', $orden) }}">Gestionar</a>
+                            <a href="{{ route('ordenes.show', $orden) }}">
+                                {{ auth()->user()->tieneRol('cliente') ? 'Ver detalle' : 'Gestionar' }}
+                            </a>
                         </td>
                     </tr>
                 @endforeach

@@ -1,16 +1,23 @@
 @extends('layouts.app')
 
-@section('titulo', 'Ventas de mostrador')
+@section('titulo', auth()->user()->tieneRol('cliente') ? 'Mis compras' : 'Ventas de mostrador')
 
 @section('contenido')
+    @php
+        $esCliente = auth()->user()->tieneRol('cliente');
+    @endphp
+
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
-        <h1>Ventas de mostrador</h1>
-        <a href="{{ route('ventas.create') }}" role="button">+ Nueva venta</a>
+        <h1>{{ $esCliente ? 'Mis compras en mostrador' : 'Ventas de mostrador' }}</h1>
+        @if (auth()->user()->tieneRol('administrador', 'encargado_ventas'))
+            <a href="{{ route('ventas.create') }}" role="button">+ Nueva venta</a>
+        @endif
     </div>
 
     <form method="GET" action="{{ route('ventas.index') }}">
         <div class="grid">
-            <input type="search" name="q" value="{{ $q }}" placeholder="Buscar por # venta, cliente o DNI…">
+            <input type="search" name="q" value="{{ $q }}"
+                   placeholder="{{ $esCliente ? 'Buscar por # de compra…' : 'Buscar por # venta, cliente o DNI…' }}">
 
             <div class="acciones">
                 <button type="submit">Buscar</button>
@@ -45,9 +52,13 @@
                             <td>{{ $venta->created_at->format('d/m/Y H:i') }}</td>
                             <td>
                                 @if ($venta->cliente)
-                                    <a href="{{ route('clientes.show', $venta->cliente) }}">
+                                    @if ($esCliente)
                                         {{ $venta->cliente->apellidos }}, {{ $venta->cliente->nombres }}
-                                    </a>
+                                    @else
+                                        <a href="{{ route('clientes.show', $venta->cliente) }}">
+                                            {{ $venta->cliente->apellidos }}, {{ $venta->cliente->nombres }}
+                                        </a>
+                                    @endif
                                     <br><small>DNI: {{ $venta->cliente->dni }}</small>
                                 @else
                                     <em>Cliente general (Mostrador)</em>

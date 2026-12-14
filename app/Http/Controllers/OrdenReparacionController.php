@@ -93,16 +93,13 @@ class OrdenReparacionController extends Controller
             'pagos' => fn($query) => $query->latest('fecha_pago'),
         ]);
 
-        if (Auth::user()->tieneRol('cliente') && $orden->vehiculo?->cliente_id !== Auth::user()->cliente?->id) {
-            abort(403, 'Solo puedes consultar tus propias órdenes de reparación.');
+        $usuario = Auth::user();
+        if ($usuario->tieneRol('cliente')) {
+            $clienteId = $usuario->cliente?->id;
+            if (!$clienteId || $orden->vehiculo?->cliente_id !== $clienteId) {
+                abort(403, 'Solo puedes consultar tus propias órdenes de reparación.');
+            }
         }
-        
-        $orden->load([
-            'vehiculo.cliente',
-            'tecnico',
-            'detalles.producto',
-            'pagos' => fn($query) => $query->latest('fecha_pago'),
-        ]);
 
         $tecnicos = User::query()
             ->tecnicos()

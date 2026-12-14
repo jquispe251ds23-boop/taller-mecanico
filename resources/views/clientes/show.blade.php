@@ -13,7 +13,13 @@
         <p><strong>Dirección:</strong> {{ $cliente->direccion ?? '—' }}</p>
     </article>
 
-    <h2>Vehículos registrados ({{ $vehiculos->count() }})</h2>
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+        <h2 style="margin:0;">Vehículos registrados ({{ $vehiculos->count() }})</h2>
+        @if (auth()->user()->tieneRol('administrador', 'encargado_ventas'))
+            <a href="{{ route('vehiculos.create', ['cliente_id' => $cliente->id]) }}" role="button">+ Registrar vehículo</a>
+        @endif
+    </div>
+
     @if ($vehiculos->isEmpty())
         <p>Este cliente no tiene vehículos registrados.</p>
     @else
@@ -38,7 +44,12 @@
                         <td>{{ $vehiculo->color ?? '—' }}</td>
                         <td>{{ $vehiculo->citas_count }}</td>
                         <td>{{ $vehiculo->ordenes_reparacion_count }}</td>
-                        <td><small title="Se habilitará en el módulo Vehículos (RF03)">Editar vehículo</small></td>
+                        <td class="acciones">
+                            <a href="{{ route('vehiculos.show', $vehiculo) }}">Ver</a>
+                            @if (auth()->user()->tieneRol('administrador', 'tecnico_mecanico', 'encargado_ventas'))
+                                <a href="{{ route('vehiculos.edit', $vehiculo) }}">Editar</a>
+                            @endif
+                        </td>
                     </tr>
                 @endforeach
             </tbody>
@@ -52,6 +63,7 @@
         <table>
             <thead>
                 <tr>
+                    <th>#</th>
                     <th>Vehículo</th>
                     <th>Falla reportada</th>
                     <th>Estado</th>
@@ -67,9 +79,10 @@
                         $saldo = max(0, $orden->costo_total - $pagado);
                     @endphp
                     <tr>
+                        <td><strong>#{{ $orden->id }}</strong></td>
                         <td><strong>{{ $orden->vehiculo->placa }}</strong></td>
                         <td>{{ $orden->falla_reportada }}</td>
-                        <td>{{ str_replace('_', ' ', ucfirst($orden->estado)) }}</td>
+                        <td>{{ $orden->etiquetaEstado() }}</td>
                         <td>S/ {{ number_format($orden->costo_total, 2) }}</td>
                         <td>
                             @if ($saldo > 0)
@@ -79,11 +92,7 @@
                             @endif
                         </td>
                         <td>
-                            @if (in_array($orden->estado, ['pendiente', 'en_reparacion']))
-                                <small title="Se habilitará en el módulo Reparaciones (RF04/RF05)">Editar orden</small>
-                            @else
-                                <small>Cerrada</small>
-                            @endif
+                            <a href="{{ route('ordenes.show', $orden) }}">Ver / Gestionar</a>
                         </td>
                     </tr>
                 @endforeach

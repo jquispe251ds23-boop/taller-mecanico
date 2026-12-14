@@ -69,9 +69,8 @@ class InicioController extends Controller
             ->pluck('total', 'estado');
 
         $ordenesActivas = (int) ($conteoPorEstado['pendiente'] ?? 0)
-            + (int) ($conteoPorEstado['en_proceso'] ?? 0)
-            + (int) ($conteoPorEstado['esperando_repuestos'] ?? 0)
-            + (int) ($conteoPorEstado['lista_para_entrega'] ?? 0);
+            + (int) ($conteoPorEstado['en_reparacion'] ?? 0)
+            + (int) ($conteoPorEstado['finalizada'] ?? 0);
 
         $resumenGeneral = [
             'clientes' => Cliente::count(),

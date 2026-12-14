@@ -19,9 +19,14 @@ class VentaController extends Controller
 {
     public function index(Request $request)
     {
+        $usuario = Auth::user();
+
         $ventas = Venta::query()
             ->with(['cliente', 'user'])
             ->withCount('detalles')
+            ->when($usuario->tieneRol('cliente'), function ($query) use ($usuario) {
+                $query->where('cliente_id', $usuario->cliente?->id ?? 0);
+            })
             ->buscar($request->query('q'))
             ->latest()
             ->paginate(15)
@@ -115,16 +120,24 @@ class VentaController extends Controller
 
     public function show(Venta $venta)
     {
+        $usuario = Auth::user();
+
+        if ($usuario->tieneRol('cliente')) {
+            $clienteId = $usuario->cliente?->id;
+            if (!$clienteId || $venta->cliente_id !== $clienteId) {
+                abort(403, 'Solo puedes consultar tus propias compras.');
+            }
+        }
+
         $venta->load([
             'cliente',
             'user',
             'detalles.producto',
         ]);
 
-        $productosDisponibles = Producto::query()
-            ->where('stock', '>', 0)
-            ->orderBy('nombre')
-            ->get();
+        $productosDisponibles = $usuario->tieneRol('administrador', 'encargado_ventas')
+            ? Producto::query()->where('stock', '>', 0)->orderBy('nombre')->get()
+            : collect();
 
         return view('ventas.show', [
             'venta' => $venta,
